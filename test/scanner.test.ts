@@ -59,6 +59,22 @@ describe("scanner", () => {
     expect((await getInvoice(db, b.id))!.status).toBe("pending");
   });
 
+  it("shrinks the block range when the RPC rejects it", async () => {
+    const db = testDb();
+    const cfg = testConfig({ SCAN_CHUNK_BLOCKS: "100", START_BLOCK_LOOKBACK: "100" });
+    const chain = new FakeChain();
+    const inv = await createInvoice(db, cfg, { amount: "2", description: "x" });
+    chain.pay(inv.amount_due, 70n);
+    const orig = chain.getTransfers.bind(chain);
+    chain.getTransfers = async (from, to) => {
+      if (to - from + 1n > 30n) throw new Error("HTTP request failed. Status: 413. eth_getLogs is limited to a 30 range");
+      return orig(from, to);
+    };
+    const r = await scan(db, cfg, chain);
+    expect(r.paid.map((i) => i.id)).toEqual([inv.id]);
+    expect(r.toBlock).toBe("100");
+  });
+
   it("does not match expired invoices", async () => {
     const db = testDb();
     const cfg = testConfig({ INVOICE_TTL_HOURS: "1" });

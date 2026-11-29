@@ -80,7 +80,7 @@ npx wrangler deploy
 | `BASE_URL` | none | Public URL, used for absolute links. |
 | `WEBHOOK_URL` / `WEBHOOK_SECRET` | none | `invoice.paid` webhook, HMAC-signed when a secret is set. |
 | `RESEND_API_KEY` / `EMAIL_FROM` / `NOTIFY_EMAIL` | none | Email to you on payment, plus a receipt to the customer's email if the invoice has one. |
-| `SCAN_CHUNK_BLOCKS` | `2000` | Block range per `eth_getLogs` call. Lower it if your RPC limits ranges. |
+| `SCAN_CHUNK_BLOCKS` | `200` | Block range per `eth_getLogs` call (the public Base RPCs allow 200). The scanner halves it automatically when an RPC rejects the range. |
 | `START_BLOCK_LOOKBACK` | `1000` | On first run, how many blocks back to start scanning. |
 | `SCAN_INTERVAL_SECONDS` | `15` | Node only. |
 | `DATABASE_PATH` / `PORT` / `HOST` | `./data/usdc-invoice.db` / `8787` / `0.0.0.0` | Node only. |

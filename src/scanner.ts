@@ -81,9 +81,21 @@ export async function scan(
   const result: ScanResult = { fromBlock: null, toBlock: null, transfers: 0, paid: [], expired: 0 };
 
   const maxChunks = opts.maxChunks ?? 25;
+  let chunk = cfg.scanChunkBlocks;
   for (let i = 0; i < maxChunks && next <= safe; i++) {
-    const to = next + cfg.scanChunkBlocks - 1n < safe ? next + cfg.scanChunkBlocks - 1n : safe;
-    const transfers = await reader.getTransfers(next, to);
+    const to = next + chunk - 1n < safe ? next + chunk - 1n : safe;
+    let transfers: Transfer[];
+    try {
+      transfers = await reader.getTransfers(next, to);
+    } catch (e) {
+      // Many RPCs cap the eth_getLogs block range; shrink the window and retry.
+      if (chunk > 1n && isRangeLimitError(e)) {
+        chunk = chunk / 2n;
+        i--;
+        continue;
+      }
+      throw e;
+    }
     result.fromBlock ??= next.toString();
     result.toBlock = to.toString();
     result.transfers += transfers.length;
@@ -99,6 +111,11 @@ export async function scan(
   }
   result.expired = await expireInvoices(db, now);
   return result;
+}
+
+export function isRangeLimitError(e: unknown): boolean {
+  const msg = String((e as Error)?.message ?? e) + String((e as { details?: string })?.details ?? "");
+  return /413|range|too many|limit|exceed/i.test(msg);
 }
 
 async function matchTransfer(db: Db, cfg: Config, reader: ChainReader, t: Transfer): Promise<Invoice | null> {

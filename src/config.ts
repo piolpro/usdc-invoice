@@ -63,7 +63,7 @@ export function loadConfig(env: Env): Config {
     publicCreate: bool(env.PUBLIC_CREATE),
     confirmations: BigInt(int(env.CONFIRMATIONS, chain.testnet ? 1 : 3, "CONFIRMATIONS")),
     invoiceTtlMs: int(env.INVOICE_TTL_HOURS, 72, "INVOICE_TTL_HOURS") * 3600_000,
-    scanChunkBlocks: BigInt(int(env.SCAN_CHUNK_BLOCKS, 2000, "SCAN_CHUNK_BLOCKS") || 2000),
+    scanChunkBlocks: BigInt(int(env.SCAN_CHUNK_BLOCKS, 200, "SCAN_CHUNK_BLOCKS") || 200),
     startBlockLookback: BigInt(int(env.START_BLOCK_LOOKBACK, 1000, "START_BLOCK_LOOKBACK")),
     businessName: opt(env.BUSINESS_NAME) ?? "usdc-invoice",
     baseUrl: opt(env.BASE_URL)?.replace(/\/+$/, ""),
