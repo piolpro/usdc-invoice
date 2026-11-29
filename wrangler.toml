@@ -1,0 +1,20 @@
+name = "usdc-invoice"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+
+# Scan for payments every minute. Open payment pages also trigger a throttled scan.
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "usdc-invoice"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+CHAIN = "base-sepolia"
+BUSINESS_NAME = "usdc-invoice"
+# MERCHANT_ADDRESS = "0x..."   # set here or with `wrangler secret put`
+# PUBLIC_CREATE = "false"
+# Secrets (wrangler secret put NAME): ADMIN_TOKEN, WEBHOOK_SECRET, RESEND_API_KEY
