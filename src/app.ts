@@ -90,7 +90,12 @@ export function createApp(deps: Deps) {
 
   app.get("/api/invoices", async (c) => {
     if (!isAdmin(c)) return c.json({ error: "unauthorized" }, 401);
-    const limit = Math.min(Number(c.req.query("limit") ?? 50) || 50, 500);
+    const rawLimit = c.req.query("limit") ?? "50";
+    const parsedLimit = Number(rawLimit);
+    if (!/^\d+$/.test(rawLimit) || !Number.isSafeInteger(parsedLimit) || parsedLimit < 1) {
+      return c.json({ error: "limit must be a positive integer" }, 400);
+    }
+    const limit = Math.min(parsedLimit, 500);
     return c.json({ data: (await listInvoices(db, limit)).map((i) => publicInvoice(i, cfg)) });
   });
 
@@ -99,6 +104,9 @@ export function createApp(deps: Deps) {
     let body: Record<string, unknown>;
     try {
       body = await c.req.json();
+      if (body === null || typeof body !== "object" || Array.isArray(body)) {
+        return c.json({ error: "Body must be a JSON object" }, 400);
+      }
     } catch {
       return c.json({ error: "Body must be JSON" }, 400);
     }
