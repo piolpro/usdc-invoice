@@ -77,3 +77,20 @@ describe("http api", () => {
     expect((await app.request("/api/scan", { method: "POST", headers: auth })).status).toBe(200);
   });
 });
+
+it("rejects malformed list limits before querying SQLite", async () => {
+  const { app } = setup();
+  for (const limit of ["-1", "1.5", "0", "nope", "Infinity"]) {
+    expect((await app.request("/api/invoices?limit=" + limit, {headers: auth})).status).toBe(400);
+  }
+  expect((await app.request("/api/invoices?limit=999", {headers: auth})).status).toBe(200);
+});
+
+it("rejects non-object JSON invoice requests with a client error", async () => {
+  const { app } = setup();
+  for (const body of ["null", "[]", "false"]) {
+    const response = await app.request("/api/invoices", { method: "POST", headers: auth, body });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({error: "Body must be a JSON object"});
+  }
+});
